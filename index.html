@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BlogSpace - Modern Blogging Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css" rel="stylesheet">
+    <style>
+        :root {
+            --background: #ffffff;
+            --foreground: #374151;
+            --card: #f1f5f9;
+            --card-foreground: #374151;
+            --primary: #059669;
+            --primary-foreground: #ffffff;
+            --secondary: #475569;
+            --muted: #f1f5f9;
+            --muted-foreground: #6b7280;
+            --accent: #10b981;
+            --border: #e5e7eb;
+            --input: #f1f5f9;
+            --ring: rgba(9, 151, 135, 0.5);
+        }
+ 
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background-color: var(--background);
+            color: var(--foreground);
+        }
+ 
+        .bg-primary { background-color: var(--primary); }
+        .text-primary { color: var(--primary); }
+        .bg-card { background-color: var(--card); }
+        .text-card-foreground { color: var(--card-foreground); }
+        .bg-muted { background-color: var(--muted); }
+        .text-muted-foreground { color: var(--muted-foreground); }
+        .border-border { border-color: var(--border); }
+        .bg-input { background-color: var(--input); }
+        .text-accent { color: var(--accent); }
+        .bg-accent { background-color: var(--accent); }
+ 
+        .btn-primary {
+            background-color: var(--primary);
+            color: var(--primary-foreground);
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            border: none;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+ 
+        .btn-primary:hover {
+            background-color: #047857;
+        }
+ 
+        .btn-secondary {
+            background-color: transparent;
+            color: var(--foreground);
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            border: 1px solid var(--border);
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+ 
+        .btn-secondary:hover {
+            background-color: var(--muted);
+        }
+ 
+        .card {
+            background-color: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            transition: all 0.2s;
+        }
+ 
+        .card:hover {
+            box-shadow: 0 10px 25px -3px rgba(0, 0, 0, 0.1);
+        }
+ 
+        .input {
+            background-color: var(--input);
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            padding: 0.75rem;
+            width: 100%;
+            transition: all 0.2s;
+        }
+ 
+        .input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--ring);
+        }
+ 
+        .category-tag {
+            background-color: var(--accent);
+            color: var(--primary-foreground);
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+ 
+        .hidden { display: none; }
+        .block { display: block; }
+        .flex { display: flex; }
+        .grid { display: grid; }
+ 
+        .ql-toolbar {
+            border-top: 1px solid var(--border) !important;
+            border-left: 1px solid var(--border) !important;
+            border-right: 1px solid var(--border) !important;
+            border-bottom: none !important;
+            border-radius: 0.5rem 0.5rem 0 0 !important;
+        }
+ 
+        .ql-container {
+            border-bottom: 1px solid var(--border) !important;
+            border-left: 1px solid var(--border) !important;
+            border-right: 1px solid var(--border) !important;
+            border-top: none !important;
+            border-radius: 0 0 0.5rem 0.5rem !important;
+            min-height: 200px;
+        }
+    </style>
+</head>
+<body class="min-h-full">
+     Navigation 
+    <nav class="bg-white border-b border-border sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <h1 class="text-2xl font-bold text-primary cursor-pointer" onclick="showHome()">BlogSpace</h1>
+                </div>
+ 
+                <div class="flex items-center space-x-4">
+                    <div class="relative" id="searchContainer">
+                        <input type="text" id="searchInput" placeholder="Search posts..." 
+                               class="input w-64 pl-10" onkeyup="searchPosts(event)">
+                        <svg class="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" 
+                             fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                                  d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                    </div>
+ 
+                    <div id="authButtons">
+                        <button class="btn-secondary mr-2" onclick="showLogin()">Login</button>
+                        <button class="btn-primary" onclick="showSignup()">Sign Up</button>
+                    </div>
+ 
+                    <div id="userMenu" class="hidden">
+                        <button class="btn-primary mr-2" onclick="showCreatePost()">Write</button>
+                        <button class="btn-secondary mr-2" onclick="showProfile()">Profile</button>
+                        <button class="btn-secondary" onclick="logout()">Logout</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+ 
+     Main Content 
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+         Home Page 
+        <div id="homePage">
+             Hero Section 
+            <div class="text-center mb-12">
+                <h2 class="text-4xl font-bold text-foreground mb-4">Welcome to BlogSpace</h2>
+                <p class="text-xl text-muted-foreground max-w-2xl mx-auto">
+                    Discover amazing stories, share your thoughts, and connect with writers from around the world.
+                </p>
+            </div>
+ 
+             Categories 
+            <div class="mb-8">
+                <h3 class="text-2xl font-semibold mb-4">Categories</h3>
+                <div class="flex flex-wrap gap-3">
+                    <button class="category-tag cursor-pointer" onclick="filterByCategory('all')">All</button>
+                    <button class="category-tag cursor-pointer" onclick="filterByCategory('Technology')">Technology</button>
+                    <button class="category-tag cursor-pointer" onclick="filterByCategory('Lifestyle')">Lifestyle</button>
+                    <button class="category-tag cursor-pointer" onclick="filterByCategory('Business')">Business</button>
+                    <button class="category-tag cursor-pointer" onclick="filterByCategory('Travel')">Travel</button>
+                </div>
+            </div>
+ 
+             Blog Posts Grid 
+            <div id="postsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                 Posts will be dynamically loaded here 
+            </div>
+        </div>
+ 
+         Login Page 
+        <div id="loginPage" class="hidden">
+            <div class="max-w-md mx-auto">
+                <div class="card">
+                    <h2 class="text-2xl font-bold text-center mb-6">Login to BlogSpace</h2>
+                    <form onsubmit="login(event)">
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium mb-2">Email</label>
+                            <input type="email" id="loginEmail" class="input" required>
+                        </div>
+                        <div class="mb-6">
+                            <label class="block text-sm font-medium mb-2">Password</label>
+                            <input type="password" id="loginPassword" class="input" required>
+                        </div>
+                        <button type="submit" class="btn-primary w-full">Login</button>
+                    </form>
+                    <p class="text-center mt-4 text-muted-foreground">
+                        Don't have an account? 
+                        <a href="#" class="text-accent cursor-pointer" onclick="showSignup()">Sign up</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+ 
+         Signup Page 
+        <div id="signupPage" class="hidden">
+            <div class="max-w-md mx-auto">
+                <div class="card">
+                    <h2 class="text-2xl font-bold text-center mb-6">Join BlogSpace</h2>
+                    <form onsubmit="signup(event)">
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium mb-2">Full Name</label>
+                            <input type="text" id="signupName" class="input" required>
+                        </div>
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium mb-2">Email</label>
+                            <input type="email" id="signupEmail" class="input" required>
+                        </div>
+                        <div class="mb-6">
+                            <label class="block text-sm font-medium mb-2">Password</label>
+                            <input type="password" id="signupPassword" class="input" required>
+                        </div>
+                        <button type="submit" class="btn-primary w-full">Sign Up</button>
+                    </form>
+                    <p class="text-center mt-4 text-muted-foreground">
+                        Already have an account? 
+                        <a href="#" class="text-accent cursor-pointer" onclick="showLogin()">Login</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+ 
+         Create/Edit Post Page 
+        <div id="createPostPage" class="hidden">
+            <div class="max-w-4xl mx-auto">
+                <div class="card">
+                    <h2 class="text-2xl font-bold mb-6" id="postFormTitle">Create New Post</h2>
+                    <form onsubmit="savePost(event)">
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium mb-2">Title</label>
+                            <input type="text" id="postTitle" class="input" required>
+                        </div>
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium mb-2">Category</label>
+                            <select id="postCategory" class="input" required>
+                                <option value="">Select a category</option>
+                                <option value="Technology">Technology</option>
+                                <option value="Lifestyle">Lifestyle</option>
+                                <option value="Business">Business</option>
+                                <option value="Travel">Travel</option>
+                            </select>
+                        </div>
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium mb-2">Excerpt</label>
+                            <textarea id="postExcerpt" class="input" rows="3" 
+                                      placeholder="Brief description of your post..."></textarea>
+                        </div>
+                        <div class="mb-6">
+                            <label class="block text-sm font-medium mb-2">Content</label>
+                            <div id="editor"></div>
+                        </div>
+                        <div class="flex gap-4">
+                            <button type="submit" class="btn-primary">Publish Post</button>
+                            <button type="button" class="btn-secondary" onclick="showHome()">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+ 
+         Single Post Page 
+        <div id="singlePostPage" class="hidden">
+            <div class="max-w-4xl mx-auto">
+                <article class="card mb-8">
+                    <div id="postContent">
+                         Post content will be loaded here 
+                    </div>
+                </article>
+ 
+                 Comments Section 
+                <div class="card">
+                    <h3 class="text-xl font-semibold mb-6">Comments</h3>
+ 
+                    <div id="commentForm" class="mb-6">
+                        <textarea id="commentText" class="input mb-4" rows="3" 
+                                  placeholder="Share your thoughts..."></textarea>
+                        <button class="btn-primary" onclick="addComment()">Post Comment</button>
+                    </div>
+ 
+                    <div id="commentsList">
+                         Comments will be loaded here 
+                    </div>
+                </div>
+            </div>
+        </div>
+ 
+         Profile Page 
+        <div id="profilePage" class="hidden">
+            <div class="max-w-4xl mx-auto">
+                <div class="card mb-8">
+                    <h2 class="text-2xl font-bold mb-6">My Profile</h2>
+                    <div id="profileInfo">
+                         Profile info will be loaded here 
+                    </div>
+                </div>
+ 
+                <div class="card">
+                    <h3 class="text-xl font-semibold mb-6">My Posts</h3>
+                    <div id="userPosts" class="space-y-4">
+                         User posts will be loaded here 
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+ 
+    <script>
+        // Global state
+        let currentUser = null;
+        let currentPost = null;
+        let quill = null;
+        let editingPostId = null;
+ 
+        // Initialize the app
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeApp();
+        });
+ 
+        function initializeApp() {
+            // Check if user is logged in
+            const savedUser = localStorage.getItem('currentUser');
+            if (savedUser) {
+                currentUser = JSON.parse(savedUser);
+                updateAuthUI();
+            }
+ 
+            // Initialize sample data if not exists
+            if (!localStorage.getItem('blogPosts')) {
+                initializeSampleData();
+            }
+ 
+            // Load posts
+            loadPosts();
+        }
+ 
+        function initializeSampleData() {
+            const samplePosts = [
+                {
+                    id: '1',
+                    title: 'The Future of Web Development',
+                    excerpt: 'Exploring the latest trends and technologies shaping the future of web development.',
+                    content: '<p>Web development is evolving rapidly with new frameworks, tools, and methodologies emerging constantly. In this post, we explore the key trends that will shape the future of web development.</p><h3>Key Trends</h3><ul><li>AI-powered development tools</li><li>Serverless architecture</li><li>Progressive Web Apps</li><li>WebAssembly adoption</li></ul>',
+                    category: 'Technology',
+                    author: 'John Doe',
+                    authorId: 'sample1',
+                    publishDate: new Date().toISOString(),
+                    comments: []
+                },
+                {
+                    id: '2',
+                    title: 'Minimalist Living: A Guide to Simplicity',
+                    excerpt: 'Discover how minimalist living can transform your life and bring more joy and focus.',
+                    content: '<p>Minimalist living is more than just decluttering your space—it\'s about creating intentional choices that align with your values and goals.</p><h3>Benefits of Minimalism</h3><ul><li>Reduced stress and anxiety</li><li>More time for what matters</li><li>Financial freedom</li><li>Environmental consciousness</li></ul>',
+                    category: 'Lifestyle',
+                    author: 'Jane Smith',
+                    authorId: 'sample2',
+                    publishDate: new Date(Date.now() - 86400000).toISOString(),
+                    comments: []
+                },
+                {
+                    id: '3',
+                    title: 'Building a Successful Startup',
+                    excerpt: 'Essential strategies and insights for entrepreneurs looking to build successful startups.',
+                    content: '<p>Starting a business is challenging, but with the right approach and mindset, you can build something amazing. Here are key strategies for startup success.</p><h3>Success Factors</h3><ul><li>Market validation</li><li>Strong team building</li><li>Customer focus</li><li>Iterative development</li></ul>',
+                    category: 'Business',
+                    author: 'Mike Johnson',
+                    authorId: 'sample3',
+                    publishDate: new Date(Date.now() - 172800000).toISOString(),
+                    comments: []
+                }
+            ];
+ 
+            localStorage.setItem('blogPosts', JSON.stringify(samplePosts));
+        }
+ 
+        function updateAuthUI() {
+            const authButtons = document.getElementById('authButtons');
+            const userMenu = document.getElementById('userMenu');
+ 
+            if (currentUser) {
+                authButtons.classList.add('hidden');
+                userMenu.classList.remove('hidden');
+            } else {
+                authButtons.classList.remove('hidden');
+                userMenu.classList.add('hidden');
+            }
+        }
+ 
+        function showPage(pageId) {
+            const pages = ['homePage', 'loginPage', 'signupPage', 'createPostPage', 'singlePostPage', 'profilePage'];
+            pages.forEach(page => {
+                document.getElementById(page).classList.add('hidden');
+            });
+            document.getElementById(pageId).classList.remove('hidden');
+        }
+ 
+        function showHome() {
+            showPage('homePage');
+            loadPosts();
+        }
+ 
+        function showLogin() {
+            showPage('loginPage');
+        }
+ 
+        function showSignup() {
+            showPage('signupPage');
+        }
+ 
+        function showCreatePost() {
+            if (!currentUser) {
+                alert('Please login to create a post');
+                showLogin();
+                return;
+            }
+ 
+            showPage('createPostPage');
+            document.getElementById('postFormTitle').textContent = 'Create New Post';
+            document.getElementById('postTitle').value = '';
+            document.getElementById('postCategory').value = '';
+            document.getElementById('postExcerpt').value = '';
+            editingPostId = null;
+ 
+            // Initialize Quill editor
+            if (quill) {
+                quill.setContents([]);
+            } else {
+                quill = new Quill('#editor', {
+                    theme: 'snow',
+                    modules: {
+                        toolbar: [
+                            ['bold', 'italic', 'underline'],
+                            ['blockquote', 'code-block'],
+                            [{ 'header': 1 }, { 'header': 2 }],
+                            [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+                            ['link', 'image'],
+                            ['clean']
+                        ]
+                    }
+                });
+            }
+        }
+ 
+        function showProfile() {
+            if (!currentUser) {
+                alert('Please login to view profile');
+                showLogin();
+                return;
+            }
+ 
+            showPage('profilePage');
+            loadProfile();
+        }
+ 
+        function login(event) {
+            event.preventDefault();
+ 
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+ 
+            // Simple authentication (in real app, this would be server-side)
+            const users = JSON.parse(localStorage.getItem('users') || '[]');
+            const user = users.find(u => u.email === email && u.password === password);
+ 
+            if (user) {
+                currentUser = user;
+                localStorage.setItem('currentUser', JSON.stringify(user));
+                updateAuthUI();
+                showHome();
+                alert('Login successful!');
+            } else {
+                alert('Invalid credentials');
+            }
+        }
+ 
+        function signup(event) {
+            event.preventDefault();
+ 
+            const name = document.getElementById('signupName').value;
+            const email = document.getElementById('signupEmail').value;
+            const password = document.getElementById('signupPassword').value;
+ 
+            const users = JSON.parse(localStorage.getItem('users') || '[]');
+ 
+            // Check if user already exists
+            if (users.find(u => u.email === email)) {
+                alert('User already exists');
+                return;
+            }
+ 
+            const newUser = {
+                id: Date.now().toString(),
+                name,
+                email,
+                password,
+                joinDate: new Date().toISOString()
+            };
+ 
+            users.push(newUser);
+            localStorage.setItem('users', JSON.stringify(users));
+ 
+            currentUser = newUser;
+            localStorage.setItem('currentUser', JSON.stringify(newUser));
+            updateAuthUI();
+            showHome();
+            alert('Account created successfully!');
+        }
+ 
+        function logout() {
+            currentUser = null;
+            localStorage.removeItem('currentUser');
+            updateAuthUI();
+            showHome();
+        }
+ 
+        function loadPosts(category = 'all', searchTerm = '') {
+            const posts = JSON.parse(localStorage.getItem('blogPosts') || '[]');
+            let filteredPosts = posts;
+ 
+            if (category !== 'all') {
+                filteredPosts = posts.filter(post => post.category === category);
+            }
+ 
+            if (searchTerm) {
+                filteredPosts = filteredPosts.filter(post => 
+                    post.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                    post.excerpt.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                    post.content.toLowerCase().includes(searchTerm.toLowerCase())
+                );
+            }
+ 
+            const postsGrid = document.getElementById('postsGrid');
+            postsGrid.innerHTML = '';
+ 
+            filteredPosts.forEach(post => {
+                const postCard = createPostCard(post);
+                postsGrid.appendChild(postCard);
+            });
+        }
+ 
+        function createPostCard(post) {
+            const card = document.createElement('div');
+            card.className = 'card cursor-pointer';
+            card.onclick = () => showPost(post.id);
+ 
+            const publishDate = new Date(post.publishDate).toLocaleDateString();
+ 
+            card.innerHTML = `
+                <div class="mb-3">
+                    <span class="category-tag">${post.category}</span>
+                </div>
+                <h3 class="text-xl font-semibold mb-2 text-balance">${post.title}</h3>
+                <p class="text-muted-foreground mb-4 text-pretty">${post.excerpt}</p>
+                <div class="flex items-center justify-between text-sm text-muted-foreground">
+                    <span>By ${post.author}</span>
+                    <span>${publishDate}</span>
+                </div>
+            `;
+ 
+            return card;
+        }
+ 
+        function showPost(postId) {
+            const posts = JSON.parse(localStorage.getItem('blogPosts') || '[]');
+            const post = posts.find(p => p.id === postId);
+ 
+            if (!post) return;
+ 
+            currentPost = post;
+            showPage('singlePostPage');
+ 
+            const publishDate = new Date(post.publishDate).toLocaleDateString();
+ 
+            document.getElementById('postContent').innerHTML = `
+                <div class="mb-4">
+                    <span class="category-tag">${post.category}</span>
+                </div>
+                <h1 class="text-3xl font-bold mb-4 text-balance">${post.title}</h1>
+                <div class="flex items-center justify-between mb-6 text-muted-foreground">
+                    <span>By ${post.author}</span>
+                    <span>${publishDate}</span>
+                </div>
+                <div class="prose max-w-none">
+                    ${post.content}
+                </div>
+                ${currentUser && currentUser.id === post.authorId ? `
+                    <div class="mt-6 pt-6 border-t border-border">
+                        <button class="btn-secondary mr-2" onclick="editPost('${post.id}')">Edit Post</button>
+                        <button class="btn-secondary text-red-600" onclick="deletePost('${post.id}')">Delete Post</button>
+                    </div>
+                ` : ''}
+            `;
+ 
+            loadComments(postId);
+        }
+ 
+        function savePost(event) {
+            event.preventDefault();
+ 
+            if (!currentUser) {
+                alert('Please login to create a post');
+                return;
+            }
+ 
+            const title = document.getElementById('postTitle').value;
+            const category = document.getElementById('postCategory').value;
+            const excerpt = document.getElementById('postExcerpt').value;
+            const content = quill.root.innerHTML;
+ 
+            const posts = JSON.parse(localStorage.getItem('blogPosts') || '[]');
+ 
+            if (editingPostId) {
+                // Update existing post
+                const postIndex = posts.findIndex(p => p.id === editingPostId);
+                if (postIndex !== -1) {
+                    posts[postIndex] = {
+                        ...posts[postIndex],
+                        title,
+                        category,
+                        excerpt,
+                        content,
+                        publishDate: new Date().toISOString()
+                    };
+                }
+            } else {
+                // Create new post
+                const newPost = {
+                    id: Date.now().toString(),
+                    title,
+                    excerpt,
+                    content,
+                    category,
+                    author: currentUser.name,
+                    authorId: currentUser.id,
+                    publishDate: new Date().toISOString(),
+                    comments: []
+                };
+                posts.unshift(newPost);
+            }
+ 
+            localStorage.setItem('blogPosts', JSON.stringify(posts));
+            showHome();
+            alert('Post saved successfully!');
+        }
+ 
+        function editPost(postId) {
+            const posts = JSON.parse(localStorage.getItem('blogPosts') || '[]');
+            const post = posts.find(p => p.id === postId);
+ 
+            if (!post || post.authorId !== currentUser.id) {
+                alert('You can only edit your own posts');
+                return;
+            }
+ 
+            editingPostId = postId;
+            showPage('createPostPage');
+            document.getElementById('postFormTitle').textContent = 'Edit Post';
+            document.getElementById('postTitle').value = post.title;
+            document.getElementById('postCategory').value = post.category;
+            document.getElementById('postExcerpt').value = post.excerpt;
+ 
+            // Initialize Quill editor with existing content
+            if (!quill) {
+                quill = new Quill('#editor', {
+                    theme: 'snow',
+                    modules: {
+                        toolbar: [
+                            ['bold', 'italic', 'underline'],
+                            ['blockquote', 'code-block'],
+                            [{ 'header': 1 }, { 'header': 2 }],
+                            [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+                            ['link', 'image'],
+                            ['clean']
+                        ]
+                    }
+                });
+            }
+            quill.root.innerHTML = post.content;
+        }
+ 
+        function deletePost(postId) {
+            if (!confirm('Are you sure you want to delete this post?')) return;
+ 
+            const posts = JSON.parse(localStorage.getItem('blogPosts') || '[]');
+            const postIndex = posts.findIndex(p => p.id === postId);
+ 
+            if (postIndex !== -1 && posts[postIndex].authorId === currentUser.id) {
+                posts.splice(postIndex, 1);
+                localStorage.setItem('blogPosts', JSON.stringify(posts));
+                showHome();
+                alert('Post deleted successfully!');
+            }
+        }
+ 
+        function filterByCategory(category) {
+            loadPosts(category);
+        }
+ 
+        function searchPosts(event) {
+            if (event.key === 'Enter') {
+                const searchTerm = event.target.value;
+                loadPosts('all', searchTerm);
+            }
+        }
+ 
+        function loadComments(postId) {
+            const posts = JSON.parse(localStorage.getItem('blogPosts') || '[]');
+            const post = posts.find(p => p.id === postId);
+ 
+            if (!post) return;
+ 
+            const commentsList = document.getElementById('commentsList');
+            commentsList.innerHTML = '';
+ 
+            if (post.comments && post.comments.length > 0) {
+                post.comments.forEach(comment => {
+                    const commentDiv = document.createElement('div');
+                    commentDiv.className = 'border-b border-border pb-4 mb-4';
+ 
+                    const commentDate = new Date(comment.date).toLocaleDateString();
+ 
+                    commentDiv.innerHTML = `
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="font-medium">${comment.author}</span>
+                            <span class="text-sm text-muted-foreground">${commentDate}</span>
+                        </div>
+                        <p class="text-pretty">${comment.text}</p>
+                    `;
+ 
+                    commentsList.appendChild(commentDiv);
+                });
+            } else {
+                commentsList.innerHTML = '<p class="text-muted-foreground">No comments yet. Be the first to comment!</p>';
+            }
+        }
+ 
+        function addComment() {
+            if (!currentUser) {
+                alert('Please login to comment');
+                showLogin();
+                return;
+            }
+ 
+            const commentText = document.getElementById('commentText').value.trim();
+            if (!commentText) return;
+ 
+            const posts = JSON.parse(localStorage.getItem('blogPosts') || '[]');
+            const postIndex = posts.findIndex(p => p.id === currentPost.id);
+ 
+            if (postIndex !== -1) {
+                const newComment = {
+                    id: Date.now().toString(),
+                    text: commentText,
+                    author: currentUser.name,
+                    authorId: currentUser.id,
+                    date: new Date().toISOString()
+                };
+ 
+                if (!posts[postIndex].comments) {
+                    posts[postIndex].comments = [];
+                }
+ 
+                posts[postIndex].comments.push(newComment);
+                localStorage.setItem('blogPosts', JSON.stringify(posts));
+ 
+                document.getElementById('commentText').value = '';
+                loadComments(currentPost.id);
+            }
+        }
+ 
+        function loadProfile() {
+            const profileInfo = document.getElementById('profileInfo');
+            const joinDate = new Date(currentUser.joinDate).toLocaleDateString();
+ 
+            profileInfo.innerHTML = `
+                <div class="mb-6">
+                    <h3 class="text-xl font-semibold mb-2">${currentUser.name}</h3>
+                    <p class="text-muted-foreground">${currentUser.email}</p>
+                    <p class="text-muted-foreground">Member since ${joinDate}</p>
+                </div>
+            `;
+ 
+            // Load user's posts
+            const posts = JSON.parse(localStorage.getItem('blogPosts') || '[]');
+            const userPosts = posts.filter(post => post.authorId === currentUser.id);
+ 
+            const userPostsDiv = document.getElementById('userPosts');
+            userPostsDiv.innerHTML = '';
+ 
+            if (userPosts.length > 0) {
+                userPosts.forEach(post => {
+                    const postDiv = document.createElement('div');
+                    postDiv.className = 'border border-border rounded-lg p-4';
+ 
+                    const publishDate = new Date(post.publishDate).toLocaleDateString();
+ 
+                    postDiv.innerHTML = `
+                        <div class="flex items-center justify-between mb-2">
+                            <h4 class="font-semibold cursor-pointer text-accent" onclick="showPost('${post.id}')">${post.title}</h4>
+                            <div class="flex gap-2">
+                                <button class="btn-secondary text-sm" onclick="editPost('${post.id}')">Edit</button>
+                                <button class="btn-secondary text-sm text-red-600" onclick="deletePost('${post.id}')">Delete</button>
+                            </div>
+                        </div>
+                        <p class="text-muted-foreground text-sm mb-2">${post.excerpt}</p>
+                        <div class="flex items-center justify-between text-xs text-muted-foreground">
+                            <span class="category-tag">${post.category}</span>
+                            <span>${publishDate}</span>
+                        </div>
+                    `;
+ 
+                    userPostsDiv.appendChild(postDiv);
+                });
+            } else {
+                userPostsDiv.innerHTML = '<p class="text-muted-foreground">You haven\'t written any posts yet. <a href="#" class="text-accent cursor-pointer" onclick="showCreatePost()">Write your first post!</a></p>';
+            }
+        }
+    </script>
+</body>
+</html>
+ 
